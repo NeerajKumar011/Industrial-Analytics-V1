@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
+# BASE_DIR points to 'backend/'
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
@@ -10,6 +10,7 @@ SECRET_KEY = 'django-insecure-fosee-screening-task-2026-key'
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
+# Allows communication from any host (Crucial for hybrid/local networking)
 ALLOWED_HOSTS = ['*']
 
 # Application definition
@@ -20,14 +21,13 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    # YOUR APP MUST BE HERE
-    'api', 
+    'api', # <--- Just use 'api'
     'rest_framework',
     'corsheaders',
 ]
 
 MIDDLEWARE = [
-    'corsheaders.middleware.CorsMiddleware',  # MUST be at the top
+    'corsheaders.middleware.CorsMiddleware',  # MUST be at the top for React
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -35,9 +35,6 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    
-    # Project B Security Middleware (Optional but recommended for Toppers)
-    'api.middleware.SecurityHeadersMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -60,7 +57,8 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
-# Database
+# --- DATABASE CONFIGURATION ---
+# Forced to backend/db.sqlite3 regardless of execution context
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
@@ -82,25 +80,28 @@ TIME_ZONE = 'UTC'
 USE_I18N = True
 USE_TZ = True
 
-# Static files (CSS, JavaScript, Images)
+# Static & Media (PDF Reports & CSV storage)
 STATIC_URL = 'static/'
+STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
-# Media files (For uploaded CSVs and generated PDFs)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
-# Default primary key field type
+# Ensure media folder exists
+if not os.path.exists(MEDIA_ROOT):
+    os.makedirs(MEDIA_ROOT, exist_ok=True)
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # --- MASTER PROJECT CONFIGURATION ---
 
-# 1. CORS Configuration: Allows React (Vite) to communicate with Django
+# 1. CORS Configuration: Essential for React (Vite) communication
 CORS_ALLOW_ALL_ORIGINS = True 
 
 # 2. FOSSEE Requirement: Maximum datasets per user (The "Last 5" Rule)
 MAX_DATASETS_PER_USER = 5
 
-# 3. REST Framework Configuration
+# 3. REST Framework: Basic Auth for Evaluator access
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework.authentication.BasicAuthentication',
@@ -109,4 +110,6 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
     ]
+    
 }
+

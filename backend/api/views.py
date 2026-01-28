@@ -1,4 +1,5 @@
 import os
+import io
 from django.conf import settings
 from django.db import transaction
 from django.core.files.base import ContentFile
@@ -19,12 +20,12 @@ from .serializers import DatasetSerializer
 from .utils import analyze_industrial_data
 from .validators import validate_csv_security
 
-# Add this at the top of backend/api/views.py
 def api_root_view(request):
-    """Health check for the root URL."""
+    """Health check for the root URL to ensure API is operational."""
     return JsonResponse({
         "project": "Industrial Analytics Master Suite",
         "status": "Operational",
+        "mode": "Hybrid (Web + Desktop)",
         "endpoints": ["/admin/", "/api/upload/", "/api/history/", "/api/demo/", "/api/report/<id>/"]
     })
 
@@ -38,6 +39,7 @@ class IndustrialUploadView(APIView):
 
     def process_upload(self, user, file):
         try:
+            # Step 1: Security Scan (XSS/Script Injection)
             validate_csv_security(file)
             file.seek(0)
         except Exception as e:
@@ -45,15 +47,17 @@ class IndustrialUploadView(APIView):
 
         with transaction.atomic():
             try:
+                # Step 2: Statistical Z-Score Analysis
                 df = analyze_industrial_data(file)
             except Exception as e:
                 return Response({"error": f"Analytics Error: {str(e)}"}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
 
-            # Rolling History: Keep only last 5
+            # Step 3: Enforce 'Last 5' Rolling History Rule
             user_datasets = EquipmentDataset.objects.filter(user=user).order_by('upload_date')
             if user_datasets.count() >= 5:
                 user_datasets.first().delete()
 
+            # Step 4: Persist Summary Data
             dataset = EquipmentDataset.objects.create(
                 user=user,
                 name=file.name,
@@ -62,6 +66,7 @@ class IndustrialUploadView(APIView):
                 anomaly_count=int(df['is_anomaly'].sum())
             )
 
+            # Step 5: Bulk Insert Individual Telemetry Records
             records = [
                 EquipmentRecord(
                     dataset=dataset,
@@ -79,6 +84,7 @@ class DemoUploadView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
+        # Professional Demo Payload with a Reactor Outlier (Pressure > 2.0 Z-score)
         sample_csv = "Equipment Name,Type,Flowrate,Pressure,Temperature\nDemo_P1,Pump,120,5.2,110\nDemo_V1,Valve,60,4.1,105\nDemo_R1,Reactor,140,22.5,140"
         file_obj = ContentFile(sample_csv.encode('utf-8'), name='demo_telemetry.csv')
         return IndustrialUploadView().process_upload(request.user, file_obj)
@@ -87,6 +93,7 @@ class DatasetHistoryView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        # Fetch the rolling buffer for the active evaluator
         datasets = EquipmentDataset.objects.filter(user=request.user).order_by('-upload_date')[:5]
         return Response(DatasetSerializer(datasets, many=True).data)
 
@@ -97,29 +104,35 @@ class DownloadPDFReportView(APIView):
         try:
             ds = EquipmentDataset.objects.get(id=dataset_id, user=request.user)
             recs = ds.records.all()
-            response = HttpResponse(content_type='application/pdf')
-            response['Content-Disposition'] = f'attachment; filename="Incident_Report_{ds.id}.pdf"'
-
-            doc = SimpleDocTemplate(response, pagesize=letter)
+            
+            # Using BytesIO to handle PDF in-memory (Fixes Desktop/Hybrid Pathing Issues)
+            buffer = io.BytesIO()
+            doc = SimpleDocTemplate(buffer, pagesize=letter)
             elements = []
             styles = getSampleStyleSheet()
 
-            elements.append(Paragraph(f"Industrial Audit: {ds.name}", styles['Title']))
-            elements.append(Paragraph(f"Status: {'⚠️ ANOMALY DETECTED' if ds.anomaly_count > 0 else '✓ SYSTEM SECURE'}", styles['Normal']))
+            # Header Section
+            elements.append(Paragraph(f"Industrial Audit Report: {ds.name}", styles['Title']))
+            elements.append(Paragraph(f"Analysis Result: {'⚠️ ANOMALY DETECTED' if ds.anomaly_count > 0 else '✓ SYSTEM SECURE'}", styles['Normal']))
             elements.append(Spacer(1, 12))
 
-            data = [["Equipment", "Type", "Pressure", "Temp", "Analysis"]]
+            # Table Data Construction
+            data = [["Equipment", "Type", "Pressure (bar)", "Temp (C)", "Status"]]
             for r in recs:
-                data.append([r.name, r.equipment_type, f"{r.pressure:.2f}", f"{r.temperature:.1f}", "OUTLIER" if r.is_anomaly else "NORMAL"])
+                status_label = "OUTLIER" if r.is_anomaly else "NORMAL"
+                data.append([r.name, r.equipment_type, f"{r.pressure:.2f}", f"{r.temperature:.1f}", status_label])
 
+            # Professional Table Styling
             t = Table(data, colWidths=[140, 90, 80, 80, 90])
             style = TableStyle([
                 ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor("#1e293b")),
                 ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+                ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
                 ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
                 ('FONTSIZE', (0, 0), (-1, -1), 9),
             ])
 
+            # Apply Conditional Formatting for Outliers
             for i, r in enumerate(recs):
                 if r.is_anomaly:
                     style.add('BACKGROUND', (0, i+1), (-1, i+1), colors.yellow)
@@ -127,7 +140,16 @@ class DownloadPDFReportView(APIView):
 
             t.setStyle(style)
             elements.append(t)
+            
+            # Build and Stream PDF
             doc.build(elements)
+            buffer.seek(0)
+            
+            response = HttpResponse(buffer, content_type='application/pdf')
+            response['Content-Disposition'] = f'attachment; filename="Incident_Report_{ds.id}.pdf"'
             return response
-        except Exception:
-            return Response(status=404)
+
+        except Exception as e:
+            # Logging error to terminal for panel audit
+            print(f"PDF GENERATION ERROR: {str(e)}")
+            return Response({"error": "Failed to generate report"}, status=404)
