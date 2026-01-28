@@ -1,0 +1,4 @@
+Equipment Name,Type,Flowrate,Pressure,Temperature
+Demo_Pump,Pump,120,5.2,110
+Demo_Compressor,Compressor,95,8.4,95
+Demo_Valve,Valve,60,4.1,105

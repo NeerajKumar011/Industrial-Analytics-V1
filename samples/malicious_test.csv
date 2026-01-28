@@ -1,0 +1,4 @@
+Equipment Name,Pressure,Temperature,Type
+Normal_Boiler,101.5,150,Industrial
+"<script>alert('XSS_ATTACK')</script>",999.9,500,Malicious
+Inject_Point,10.0,20,"<img src=x onerror=alert(1)>"
