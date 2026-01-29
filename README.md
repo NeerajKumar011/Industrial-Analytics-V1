@@ -15,4 +15,5 @@ $$Z = \frac{x - \mu}{\sigma}$$
 1. Run `python start.py`.
 2. Access the dashboard at `http://localhost:5173`.
 3. upload the csv file or Use the **"Run Project Sample"** button to see the Z-score engine identify a simulated pump failure instantly.
-4.modify the values of csv file then again upload now you see anamoly detection
+
+ 4.modify the values of csv file then again upload now you see anamoly detection
