@@ -22,5 +22,5 @@ The project is designed for **Zero-Configuration** execution.
 
 1. **Clone the Repository:**
    ```bash
-   git clone <your-repo-url>
+   git clone https://github.com/NeerajKumar011/Industrial-Analytics-V1.git
    cd IndustrialAnalytics
