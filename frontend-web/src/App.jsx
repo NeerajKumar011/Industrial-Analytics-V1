@@ -40,17 +40,26 @@ export default function App() {
   };
 
   const downloadReport = async () => {
-    if (!selectedDs) return;
-    try {
-      const res = await axios.get(`${API_BASE}/report/${selectedDs.id}/`, { ...AUTH_HEADER, responseType: 'blob' });
-      const url = window.URL.createObjectURL(new Blob([res.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `Industrial_Report_${selectedDs.id}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-    } catch (err) { alert("PDF Error"); }
-  };
+  if (!selectedDs) return;
+  try {
+    const res = await axios.get(`${API_BASE}/report/${selectedDs.id}/`, { 
+      ...AUTH_HEADER, 
+      responseType: 'blob' 
+    });
+    
+    const blob = new Blob([res.data], { type: 'application/pdf' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `Industrial_Report_${selectedDs.id}.pdf`;
+    link.click();
+    
+    // Clean up to prevent memory leaks in the desktop app
+    setTimeout(() => URL.revokeObjectURL(link.href), 100);
+  } catch (err) { 
+    console.error(err);
+    alert("PDF Error: Ensure backend is running."); 
+  }
+};
 
   return (
     <div className="min-h-screen bg-[#020617] text-slate-200 p-8 font-sans">

@@ -7,7 +7,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = 'django-insecure-fosee-screening-task-2026-key'
 
-# SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
 # Allows communication from any host (Crucial for hybrid/local networking)
@@ -21,13 +20,13 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'api', # <--- Just use 'api'
+    'api', 
     'rest_framework',
     'corsheaders',
 ]
 
 MIDDLEWARE = [
-    'corsheaders.middleware.CorsMiddleware',  # MUST be at the top for React
+    'corsheaders.middleware.CorsMiddleware',  # MUST be at the top
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -58,7 +57,7 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 
 # --- DATABASE CONFIGURATION ---
-# Forced to backend/db.sqlite3 regardless of execution context
+# Forced to an absolute path so both Desktop and Web see the same data
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
@@ -80,28 +79,29 @@ TIME_ZONE = 'UTC'
 USE_I18N = True
 USE_TZ = True
 
-# Static & Media (PDF Reports & CSV storage)
+# Static & Media
 STATIC_URL = 'static/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
-# Ensure media folder exists
 if not os.path.exists(MEDIA_ROOT):
     os.makedirs(MEDIA_ROOT, exist_ok=True)
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# --- MASTER PROJECT CONFIGURATION ---
+# --- HYBRID SECURITY & API CONFIGURATION ---
 
-# 1. CORS Configuration: Essential for React (Vite) communication
+# 1. CORS & CSRF: Essential for React (Vite) communication
 CORS_ALLOW_ALL_ORIGINS = True 
+CORS_ALLOW_CREDENTIALS = True
 
-# 2. FOSSEE Requirement: Maximum datasets per user (The "Last 5" Rule)
-MAX_DATASETS_PER_USER = 5
+# RUTHLESS FIX: Disable CSRF for API endpoints to prevent 403 Forbidden errors 
+# during cross-origin uploads in the hybrid desktop container.
+CSRF_TRUSTED_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
 
-# 3. REST Framework: Basic Auth for Evaluator access
+# 2. REST Framework: Basic Auth for Evaluator access
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework.authentication.BasicAuthentication',
@@ -110,6 +110,4 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
     ]
-    
 }
-

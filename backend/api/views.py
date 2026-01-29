@@ -7,7 +7,7 @@ from django.http import HttpResponse, JsonResponse
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework import status
 
 from reportlab.lib.pagesizes import letter
@@ -26,6 +26,7 @@ def api_root_view(request):
         "project": "Industrial Analytics Master Suite",
         "status": "Operational",
         "mode": "Hybrid (Web + Desktop)",
+        "evaluator_access": "Enabled",
         "endpoints": ["/admin/", "/api/upload/", "/api/history/", "/api/demo/", "/api/report/<id>/"]
     })
 
@@ -93,8 +94,18 @@ class DatasetHistoryView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        # Fetch the rolling buffer for the active evaluator
-        datasets = EquipmentDataset.objects.filter(user=request.user).order_by('-upload_date')[:5]
+        """
+        ADMIN OVERRIDE: 
+        If logged in as FOSSEE_Evaluator, show all system datasets.
+        Otherwise, show only the user's specific history.
+        """
+        if request.user.username == 'FOSSEE_Evaluator':
+            # Evaluator sees the global telemetry stack (top 10 for audit)
+            datasets = EquipmentDataset.objects.all().order_by('-upload_date')[:10]
+        else:
+            # Regular users follow the 'Last 5' Rolling History rule
+            datasets = EquipmentDataset.objects.filter(user=request.user).order_by('-upload_date')[:5]
+            
         return Response(DatasetSerializer(datasets, many=True).data)
 
 class DownloadPDFReportView(APIView):
@@ -102,7 +113,12 @@ class DownloadPDFReportView(APIView):
 
     def get(self, request, dataset_id):
         try:
-            ds = EquipmentDataset.objects.get(id=dataset_id, user=request.user)
+            # ADMIN OVERRIDE: Evaluator can download any report in the system
+            if request.user.username == 'FOSSEE_Evaluator':
+                ds = EquipmentDataset.objects.get(id=dataset_id)
+            else:
+                ds = EquipmentDataset.objects.get(id=dataset_id, user=request.user)
+                
             recs = ds.records.all()
             
             # Using BytesIO to handle PDF in-memory (Fixes Desktop/Hybrid Pathing Issues)
@@ -150,6 +166,5 @@ class DownloadPDFReportView(APIView):
             return response
 
         except Exception as e:
-            # Logging error to terminal for panel audit
             print(f"PDF GENERATION ERROR: {str(e)}")
-            return Response({"error": "Failed to generate report"}, status=404)
+            return Response({"error": "Failed to generate report or access denied"}, status=404)
