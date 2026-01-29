@@ -1,19 +1,26 @@
-# Industrial Analytics V1: AI-Driven Telemetry Suite
+# Industrial Analytics Master Suite (Hybrid Edition)
 
-## 🧠 Statistical Logic: The Z-Score Engine
-Instead of using fixed thresholds (which fail as machines age), this suite uses **Z-Score Analysis** to detect anomalies.
-$$Z = \frac{x - \mu}{\sigma}$$
-* **Self-Calibrating:** It compares each machine's pressure to the *current* batch mean ($\mu$) and standard deviation ($\sigma$).
-* **Threshold:** Any equipment exceeding **2.0 standard deviations** from the mean is flagged as a ⚠️ **Statistical Outlier**.
+A high-integrity telemetry monitoring system built for the **FOSSEE Screening Task**. This application combines a **Django REST Backend** with a **React (Vite) Frontend**, orchestrated as a standalone **Native Desktop Application**.
 
-## 🛡️ Industrial Security
-* **Sanitized Ingestion:** All CSVs are stripped of executable scripts.
-* **Rolling History:** Implements a strict **5-Dataset Rolling Buffer** using Django signals to prevent database bloat.
-* **Audit Trail:** Generates a **PDF Incident Report** with red-highlighted anomalies for physical record-keeping.
+## 🚀 Key Technical Features
 
-## 🚀 Quick Start (For Panel Members)
-1. Run `python start.py`.
-2. Access the dashboard at `http://localhost:5173`.
-3. upload the csv file or Use the **"Run Project Sample"** button to see the Z-score engine identify a simulated pump failure instantly.
+* **Hybrid Architecture:** Operates as both a responsive web application and a native desktop suite via a `PyWebView` container.
+* **Statistical Analytics Engine:** Implements dynamic **Z-Score anomaly detection** using `SciPy` and `NumPy` to identify industrial outliers based on standard deviations.
+* **Zero-Config Orchestration:** Includes a `start.py` script that automates environment setup, dependency installation, database migrations, and background process management.
+* **Industrial Reporting:** High-fidelity PDF generation using `ReportLab` with in-memory binary streaming for secure, on-demand auditing.
+* **Data Integrity:** Enforces a "Last 5" rolling history rule per user, backed by atomic database transactions to prevent data corruption.
 
- 4.modify the values of csv file then again upload now you see anamoly detection
+## 🛠️ Tech Stack
+- **Backend:** Python 3.13, Django 4.2+, Django REST Framework
+- **Frontend:** React 18, Vite, Tailwind CSS, Recharts (for telemetry visualization)
+- **Math/Logic:** SciPy, Pandas, NumPy
+- **Desktop Wrapper:** PyWebView
+
+## 🏁 Quick Start (Evaluation Guide)
+
+The project is designed for **Zero-Configuration** execution.
+
+1. **Clone the Repository:**
+   ```bash
+   git clone <your-repo-url>
+   cd IndustrialAnalytics
