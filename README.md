@@ -12,6 +12,7 @@ $$Z = \frac{x - \mu}{\sigma}$$
 * **Audit Trail:** Generates a **PDF Incident Report** with red-highlighted anomalies for physical record-keeping.
 
 ## 🚀 Quick Start (For Panel Members)
-1. Run `setup.bat`.
+1. Run `python start.py`.
 2. Access the dashboard at `http://localhost:5173`.
-3. Use the **"Run Project Sample"** button to see the Z-score engine identify a simulated pump failure instantly.
+3. upload the csv file or Use the **"Run Project Sample"** button to see the Z-score engine identify a simulated pump failure instantly.
+4.modify the values of csv file then again upload now you see anamoly detection
